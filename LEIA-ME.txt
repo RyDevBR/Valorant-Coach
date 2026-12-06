@@ -1,0 +1,1 @@
+Abra index.html para testar o site. Para publicar, envie index.html, Coach_NEXT.html e Coach_logo.svg para uma hospedagem estática. O feedback é copiado, não enviado automaticamente. Não há servidor nem conta. O progresso fica no navegador. Projeto independente de fãs.
