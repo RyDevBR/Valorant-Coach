@@ -152,7 +152,7 @@ function renderRangeNext(v){
  let chosen='adad',game=null;
  const history=()=>{$('rangeHistory').innerHTML=(Array.isArray(s.nextRangeHistory)?s.nextRangeHistory:[]).slice(0,6).map(r=>'<p>'+arenaEscape(nextRangeModes[r.drill]?.name||r.drill)+' · '+arenaEscape(r.weapon)+' · '+arenaEscape(r.acc)+'% de precisão · '+arenaEscape(r.first)+'% no primeiro tiro</p>').join('')||'<p>Conclua um treino para criar sua primeira referência.</p>'};
  const select=id=>{chosen=id;v.querySelectorAll('[data-range-mode]').forEach(b=>{b.classList.toggle('active',b.dataset.rangeMode===id);b.setAttribute('aria-pressed',String(b.dataset.rangeMode===id))});$('rangeDesc').textContent=nextRangeModes[id].desc;$('rangeProgress').textContent='0 / '+nextRangeModes[id].goal;};
- v.querySelectorAll('[data-range-mode]').forEach(b=>b.onclick=()=>{if(game?.started&&!game.done)return;select(b.dataset.rangeMode);game?.dispose();game=makeRangeNext(chosen,history)});
+ v.querySelectorAll('[data-range-mode]').forEach(b=>b.onclick=()=>{if(game?.started&&!game.done)return;game?.dispose();$('rangeReport').innerHTML='';select(b.dataset.rangeMode);game=makeRangeNext(chosen,history)});
  $('rangeGuided').onclick=()=>{game?.dispose();session++;renderGuidedTraining(v)};
  $('rangeReset').onclick=()=>{game?.dispose();$('rangeReport').innerHTML='';game=makeRangeNext(chosen,history)};
  select(chosen);history();game=makeRangeNext(chosen,history);
@@ -184,7 +184,7 @@ function makeRangeNext(mode,onHistory){
   $('rangeState').textContent=reload?'RECARREGANDO':mode==='peek'&&waitingCover?'VOLTE À COBERTURA':mode==='adad'&&(travel<.38||!side||side===lastSide)?'ALTERNE A / D':speed>.17?'EM MOVIMENTO':'ESTÁVEL';
  }
  function notify(t){message=t;flashUntil=clock+.85}
- function next(ok){if(ok){if(trialShots===1)first++;streak++;best=Math.max(streak,best)}else streak=0;if(visibleAt!==null)exposures.push(Math.max(0,clock-visibleAt));index++;if(mode==='adad')lastSide=side;if(index>=cfg.goal){finish();return}spawn()}
+ function next(ok){if(ok){streak++;best=Math.max(streak,best)}else streak=0;if(visibleAt!==null)exposures.push(Math.max(0,clock-visibleAt));index++;if(mode==='adad')lastSide=side;if(index>=cfg.goal){finish();return}spawn()}
  function finish(){
   done=true;holding=false;settings.forEach(x=>x.disabled=false);if(document.pointerLockElement===cv)document.exitPointerLock();
   const acc=Math.round(100*hits/Math.max(1,shots)),firstPct=Math.round(100*first/cfg.goal);
@@ -193,12 +193,12 @@ function makeRangeNext(mode,onHistory){
   s.aim.unshift({mode:'Competitivo 3D · '+cfg.name,acc,ms:0,seconds:clock,streak:best,source:'Range NEXT 10.8',date:r.date});s.xp+=40;save();onHistory();status();
   const advice=moving>=Math.max(body,miss)&&moving>0?'Priorize soltar A/D e estabilizar antes do primeiro tiro.':body>=miss&&body>0?'Ajuste a altura da mira antes de abrir o ângulo.':miss>0?'Reduza a velocidade dos ajustes até acertar o primeiro disparo.':'Repita o exercício com outra dificuldade, mantendo o controle.';
   $('rangeReport').innerHTML='<div class="arenaPBCard"><small>SESSÃO FINALIZADA · +40 XP</small><h2>Seu diagnóstico</h2><div class="coachgrid">'+[['Precisão',acc+'%'],['Primeiro tiro na cabeça',firstPct+'%'],['Tiros na cabeça',heads],['Tiros no corpo',body],['Tiros em movimento',moving],['Erros de mira',miss],['Tempo ativo',Math.round(clock)+' s']].map(([k,val])=>'<div class="stat">'+k+'<b>'+val+'</b></div>').join('')+'</div><p>'+advice+'</p><button onclick="document.getElementById(\'rangeReset\').click()">Repetir treino</button></div>';
-  overlay.hidden=false;overlay.querySelector('strong').textContent='SESSÃO CONCLUÍDA';overlay.querySelector('p').textContent='Confira seu diagnóstico abaixo.';start.hidden=true;
+  overlay.hidden=false;overlay.querySelector('strong').textContent='SESSÃO CONCLUÍDA';overlay.querySelector('p').textContent='Confira seu diagnóstico abaixo.';start.hidden=true;dispose();
  }
  function shoot(){
   if(!locked||done||reload||clock-lastShot<gun.interval)return;
   if(!ammo){reload=clock+gun.reload;return}
-  if(clock-lastShot>.35)burstCount=0;
+  if(clock-lastShot>.35)burstCount=0;if(mode==='burst'&&burstCount>=3){holding=false;notify('AGUARDE A RECUPERAÇÃO DA MIRA');return}
   const speed=Math.hypot(player.vx,player.vz),h=projection(target.x,1.65+target.y,target.z),b=projection(target.x,1.14+target.y,target.z);
   if(mode==='adad'&&(travel<.38||!side||side===lastSide)){notify(lastSide===1?'MOVA PARA A ESQUERDA':'MOVA PARA A DIREITA');return}
   if(mode==='peek'&&waitingCover){notify('VOLTE PARA TRÁS DA COBERTURA');return}
@@ -209,7 +209,7 @@ function makeRangeNext(mode,onHistory){
   const bodyHit=visible&&b&&Math.abs(b.x-rayX)<F*.28*diff()/b.z&&Math.abs(b.y-rayY)<F*.40/b.z;
   kick=Math.min(55,kick+gun.kick);
   if(movingNow){moving++;notify('TIRO EM MOVIMENTO · PARE');}
-  else if(headHit){hits++;heads++;trialHits++;if($('rangeSound').checked)beep();notify('HEADSHOT');}
+  else if(headHit){hits++;heads++;if(trialShots===1)first++;trialHits++;if($('rangeSound').checked)beep();notify('HEADSHOT');}
   else if(bodyHit){hits++;body++;notify('CORPO · SUBA A MIRA');}
   else{miss++;notify('FORA DO ALVO');}
   if(mode==='burst'){
@@ -255,8 +255,8 @@ function makeRangeNext(mode,onHistory){
    let vx=(x*Math.cos(player.yaw)+z*Math.sin(player.yaw))*speed/norm,vz=(z*Math.cos(player.yaw)-x*Math.sin(player.yaw))*speed/norm;
    player.vx+=(vx-player.vx)*Math.min(1,dt*(x||z?20:35));player.vz+=(vz-player.vz)*Math.min(1,dt*(x||z?20:35));
    let nx=player.x+player.vx*dt,nz=player.z+player.vz*dt;
-   if(free(nx,player.z)){if(x){travel+=Math.abs(nx-player.x);side=x}player.x=nx}else player.vx=0;
-   if(free(player.x,nz))player.z=nz;else player.vz=0;
+   const ox=player.x,oz=player.z;if(free(nx,player.z))player.x=nx;else player.vx=0;
+   if(free(player.x,nz))player.z=nz;else player.vz=0;if(x){travel+=Math.abs((player.x-ox)*Math.cos(player.yaw)-(player.z-oz)*Math.sin(player.yaw));side=x}
    if(mode==='peek'&&waitingCover&&Math.abs(player.x)<.28&&player.z<3.5)waitingCover=false;
    if(!waitingCover&&sight(target)&&visibleAt===null)visibleAt=clock;
    if(reload&&clock>=reload){ammo=gun.capacity;reload=0}
