@@ -1,0 +1,44 @@
+name: Generate tactical map masks
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/tactical-masks.yml'
+permissions:
+  contents: read
+jobs:
+  masks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow
+      - name: Generate masks from minimaps
+        run: |
+          python - <<'PY'
+          import urllib.request,json,base64,io
+          from PIL import Image
+          def fetch(url):
+              return urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'CoachNEXT-map-validator'}),timeout=25).read()
+          maps=json.loads(fetch('https://valorant-api.com/v1/maps'))['data']
+          out={}
+          for m in maps:
+              if not m.get('displayIcon') or not m.get('callouts'): continue
+              try:
+                  im=Image.open(io.BytesIO(fetch(m['displayIcon']))).convert('RGBA')
+                  im.thumbnail((128,128))
+                  bg=Image.new('RGBA',(128,128),(16,26,37,255))
+                  bg.alpha_composite(im,((128-im.width)//2,(128-im.height)//2))
+                  bits=bytearray(2048)
+                  for i,(r,g,b,a) in enumerate(bg.getdata()):
+                      if min(r,g,b)>=55 and max(r,g,b)-min(r,g,b)<=85:
+                          bits[i//8]|=128>>(i%8)
+                  if sum(x.bit_count() for x in bits)<500: raise ValueError('empty mask')
+                  out[m['displayName']]={'n':128,'bits':base64.b64encode(bits).decode()}
+              except Exception as e: print('MAP_ERROR',m.get('displayName'),str(e))
+          print('MASK_JSON_BEGIN')
+          print(json.dumps(out,separators=(',',':')))
+          print('MASK_JSON_END')
+          if not out: raise RuntimeError('No masks')
+          PY
