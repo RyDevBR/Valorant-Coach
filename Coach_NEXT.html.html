@@ -206,7 +206,7 @@ function rangeWalls(mode){
  return w;
 }
 function renderRangeNext(v,duelOnly=false){
- v.innerHTML='<section class="rangeSection"><div class="rangeTitle"><div><small class="homeLabel">NEXT 11.0 · CAMPO DE TREINO</small><h2>'+(duelOnly?'Duelo PRO':'Treino competitivo 3D')+'</h2><p>'+(duelOnly?'Enfrente bots móveis que abrem ângulos, param e devolvem o tiro.':'Movimento, pré-mira e disciplina de disparo.')+'</p></div><button id="rangeGuided">Rotina no Valorant</button></div><div class="rangeModes">'+Object.entries(nextRangeModes).filter(([id])=>duelOnly?id==='duel':id!=='duel').map(([id,m])=>'<button data-range-mode="'+id+'"><strong>'+m.name+'</strong><small>'+m.goal+' alvos</small></button>').join('')+'</div><p id="rangeDesc"></p><div class="rangeOptions"><label>Arma <select id="rangeWeapon">'+Object.keys(nextRangeGuns).map(x=>'<option>'+x+'</option>').join('')+'</select></label><label>Sensibilidade <input id="rangeSens" type="range" min="1" max="20" value="6"></label><label>Dificuldade <select id="rangeDifficulty"><option>Normal</option><option>Fácil</option><option>Difícil</option></select></label><label class="rangeBotToggle"><input type="checkbox" id="rangeBots" checked> Bots reativos</label></div><details class="rangeExtraSettings"><summary>Mais ajustes</summary><div class="rangeOptions"><label><input type="checkbox" id="rangeInvert"> Inverter vertical</label><label><input id="rangeSound" type="checkbox"> Som</label></div></details><div class="rangeHUD"><strong id="rangeProgress">0 / 15</strong><span id="rangeAccuracy">Precisão —</span><span id="rangeHealth">Vida 100</span><span id="rangeDuels">Duelos 0–0</span><span id="rangeState">AGUARDANDO</span></div><div class="rangeViewport"><canvas id="rangeCanvas" width="960" height="540" aria-label="Campo de treinamento em primeira pessoa"></canvas><div id="rangeOverlay"><strong>CAMPO DE TREINO</strong><p>Mouse para mirar · WASD para andar · clique para disparar</p><button class="cta" id="rangeStart">Entrar no treino</button></div></div><div class="rangeBottom"><small>R recarregar · Shift andar devagar · Esc pausar</small><button id="rangeReset">Reiniciar</button></div><div id="rangeReport"></div><p><small>Simulação em perspectiva 3D independente, com geometria e parâmetros próprios. Não reproduz os mapas, recoil ou sensibilidade exatos do Valorant.</small></p></section><section><h3>Histórico competitivo</h3><div id="rangeHistory"></div></section>';
+ v.innerHTML='<section class="rangeSection"><div class="rangeTitle"><div><small class="homeLabel">NEXT 11.0 · CAMPO DE TREINO</small><h2>'+(duelOnly?'Duelo PRO':'Treino competitivo 3D')+'</h2><p>'+(duelOnly?'Enfrente bots móveis que abrem ângulos, param e devolvem o tiro.':'Movimento, pré-mira e disciplina de disparo.')+'</p></div><button id="rangeGuided">Rotina no Valorant</button></div><div class="rangeModes">'+Object.entries(nextRangeModes).filter(([id])=>duelOnly?id==='duel':id!=='duel').map(([id,m])=>'<button data-range-mode="'+id+'"><strong>'+m.name+'</strong><small>'+m.goal+' alvos</small></button>').join('')+'</div><p id="rangeDesc"></p><div class="rangeOptions"><label>Arma <select id="rangeWeapon">'+Object.keys(nextRangeGuns).map(x=>'<option>'+x+'</option>').join('')+'</select></label><label>Sensibilidade <input id="rangeSens" type="range" min="1" max="20" value="6"></label><label>Dificuldade <select id="rangeDifficulty"><option>Normal</option><option>Fácil</option><option>Difícil</option></select></label><label class="rangeBotToggle"><input type="checkbox" id="rangeBots" checked> Bots reativos</label></div><details class="rangeExtraSettings"><summary>Mais ajustes</summary><div class="rangeOptions"><label><input type="checkbox" id="rangeInvert"> Inverter vertical</label><label><input id="rangeSound" type="checkbox"> Som</label></div></details><div class="rangeHUD"><strong id="rangeProgress">0 / 15</strong><span id="rangeAccuracy">Precisão —</span><span id="rangeHealth">Vida 100</span><span id="rangeDuels">Duelos 0–0</span><span id="rangeState">AGUARDANDO</span></div><div class="rangeViewport"><canvas id="rangeCanvas" width="960" height="540" aria-label="Campo de treinamento em primeira pessoa"></canvas><div id="rangeOverlay"><strong>CAMPO DE TREINO</strong><p>Mouse para mirar · WASD para andar · clique para disparar</p><button class="cta" id="rangeStart">Entrar no treino</button></div></div><div class="rangeBottom"><small>R recarregar · Shift andar devagar · Ctrl ou C agachar · Esc pausar</small><button id="rangeReset">Reiniciar</button></div><div id="rangeReport"></div><p><small>Simulação em perspectiva 3D independente, com geometria e parâmetros próprios. Não reproduz os mapas, recoil ou sensibilidade exatos do Valorant.</small></p></section><section><h3>Histórico competitivo</h3><div id="rangeHistory"></div></section>';
  let chosen=duelOnly?'duel':coachRangeLaunch&&nextRangeModes[coachRangeLaunch]?coachRangeLaunch:'adad',game=null;coachRangeLaunch=null;
  const history=()=>{$('rangeHistory').innerHTML=(Array.isArray(s.nextRangeHistory)?s.nextRangeHistory:[]).filter(r=>duelOnly?r.drill==='duel':r.drill!=='duel').slice(0,6).map(r=>'<p>'+arenaEscape(nextRangeModes[r.drill]?.name||r.drill)+' · '+arenaEscape(r.weapon)+' · '+arenaEscape(r.acc)+'% de precisão · '+arenaEscape(r.first)+'% no primeiro tiro</p>').join('')||'<p>Conclua um treino para criar sua primeira referência.</p>'};
  const select=id=>{chosen=id;v.querySelectorAll('[data-range-mode]').forEach(b=>{b.classList.toggle('active',b.dataset.rangeMode===id);b.setAttribute('aria-pressed',String(b.dataset.rangeMode===id))});$('rangeDesc').textContent=nextRangeModes[id].desc;$('rangeProgress').textContent='0 / '+nextRangeModes[id].goal;};
@@ -238,19 +238,23 @@ function duelBotPose(t,side,difficulty,variant){
 }
 function duelLossReason(trial){if(trial.timeout)return 'Tempo esgotado: busque um ângulo seguro e conclua o duelo.';if(trial.moving>0&&trial.moving>=trial.miss&&trial.moving>=trial.body)return 'Disparos em movimento: pare antes do primeiro tiro.';if(trial.miss>0&&trial.miss>=trial.body)return 'Disparos fora do alvo: prepare a mira antes de abrir.';if(trial.body>0)return 'Acertos no corpo sem finalizar: ajuste a mira e controle a sequência.';if(!trial.shots)return 'Nenhum disparo registrado: reduza o tempo de reação e use cobertura.';return 'Exposição prolongada: recue após o disparo ou mude de ângulo.'}
 
+function rangeCrouchStep(height,held,dt){const goal=held?1.12:1.65,step=Math.max(0,dt)*3.8;return height+Math.sign(goal-height)*Math.min(Math.abs(goal-height),step)}
+function rangeMoveSpeed(crouching,walking){return crouching?1.12:walking?1.65:3.6}
+
 function makeRangeNext(mode,onHistory){
  const token=session,cv=$('rangeCanvas'),c=cv.getContext('2d'),overlay=$('rangeOverlay'),start=$('rangeStart'),wall=rangeWalls(mode),W=960,H=540,F=570;
  const botToggle=$('rangeBots'),cfg=nextRangeModes[mode],keys=new Set(),depth=new Float32Array(W),settings=[...document.querySelectorAll('[data-range-mode],#rangeWeapon,#rangeDifficulty,#rangeBots')];
- let dead=false,started=false,done=false,holding=false,locked=false,player={x:0,z:1.5,yaw:0,pitch:0,vx:0,vz:0},target=null,index=0,shots=0,hits=0,heads=0,body=0,moving=0,miss=0,first=0,trialShots=0,trialHits=0,streak=0,best=0,clock=0,lastFrame=performance.now(),lastShot=-10,ammo=25,reload=0,kick=0,travel=0,side=0,lastSide=0,visibleAt=null,exposures=[],flashUntil=0,message='',burstCount=0,prevX=0,prevZ=0,waitingCover=false,gunName='Vandal',gun=nextRangeGuns.Vandal;
+ let dead=false,started=false,done=false,holding=false,locked=false,player={x:0,z:1.5,yaw:0,pitch:0,vx:0,vz:0,eye:1.65},target=null,index=0,shots=0,hits=0,heads=0,body=0,moving=0,miss=0,first=0,trialShots=0,trialHits=0,streak=0,best=0,clock=0,lastFrame=performance.now(),lastShot=-10,ammo=25,reload=0,kick=0,travel=0,side=0,lastSide=0,visibleAt=null,exposures=[],flashUntil=0,message='',burstCount=0,prevX=0,prevZ=0,waitingCover=false,gunName='Vandal',gun=nextRangeGuns.Vandal;
  let duelStart=0,duelSide=1,duelMoving=false,duelTimeout=false,duelLog=[],trialMoving=0,trialMiss=0,trialBody=0,enemyHealth=100,trialDamage=0;
  let botEnabled=true,health=100,wins=0,deaths=0,failed=0,damageTaken=0,botShots=0,botSeen=null,botLast=-Infinity,botFlash=-1,hurtFlash=-1,botWarning=false,respawnAt=0,botErrors=0;
+ const crouching=()=>keys.has('control')||keys.has('c');
  const botMode=()=>rangeBotProfile($('rangeDifficulty').value);
  const diff=()=> $('rangeDifficulty').value==='Fácil'?1.2:$('rangeDifficulty').value==='Difícil'?.82:1;
  const nearest=(x,z,dx,dz)=>Math.min(...wall.map(b=>rangeRayBox(x,z,dx,dz,b)));
  const free=(x,z)=>!wall.some(b=>x>b.x1-.27&&x<b.x2+.27&&z>b.z1-.27&&z<b.z2+.27);
  function spawn(){
   const direction=index%2? -1:1;
-  if(mode==='duel'){duelSide=direction;target={x:0,z:[8.4,10.8,13.5,15.1][index%4],y:0};duelStart=clock;duelMoving=false;duelTimeout=false;trialMoving=0;trialMiss=0;trialBody=0;enemyHealth=100;trialDamage=0;player.x=0;player.z=1.5;player.yaw=0;player.pitch=0;player.vx=0;player.vz=0;keys.clear();holding=false;ammo=gun.capacity;reload=0;kick=0;waitingCover=false}
+  if(mode==='duel'){duelSide=direction;target={x:0,z:[8.4,10.8,13.5,15.1][index%4],y:0};duelStart=clock;duelMoving=false;duelTimeout=false;trialMoving=0;trialMiss=0;trialBody=0;enemyHealth=100;trialDamage=0;player.x=0;player.z=1.5;player.yaw=0;player.pitch=0;player.eye=1.65;player.vx=0;player.vz=0;keys.clear();holding=false;ammo=gun.capacity;reload=0;kick=0;waitingCover=false}
   else if(mode==='peek'){target={x:direction*(2.15+Math.random()*.45),z:10+Math.random()*2,y:0};waitingCover=index>0}
   else if(mode==='adad'){target={x:(Math.random()-.5)*4,z:10+Math.random()*3,y:0}}
   else{target={x:direction*(1.8+Math.random()*3.1),z:8+Math.random()*7,y:mode==='preaim'&&index%4===3?.55:0}}
@@ -259,7 +263,7 @@ function makeRangeNext(mode,onHistory){
  spawn();
  function projection(x,y,z){
   let dx=x-player.x,dz=z-player.z,rx=dx*Math.cos(player.yaw)-dz*Math.sin(player.yaw),rz=dx*Math.sin(player.yaw)+dz*Math.cos(player.yaw);
-  if(rz<=.16)return null;return {x:W/2+rx*F/rz,y:H/2+(1.65-y)*F/rz+player.pitch,z:rz};
+  if(rz<=.16)return null;return {x:W/2+rx*F/rz,y:H/2+(player.eye-y)*F/rz+player.pitch,z:rz};
  }
  function sight(t){const dx=t.x-player.x,dz=t.z-player.z,d=Math.hypot(dx,dz);return d>.01&&nearest(player.x,player.z,dx/d,dz/d)>d-.13}
  function status(){
@@ -267,7 +271,7 @@ function makeRangeNext(mode,onHistory){
   $('rangeAccuracy').textContent=shots?'Precisão '+Math.round(hits/shots*100)+'%':'Precisão —';
   $('rangeHealth').textContent=botEnabled?'Vida '+health:'Treino livre';$('rangeDuels').textContent=botEnabled?'Duelos '+wins+'–'+(deaths+failed):'';
   const speed=Math.hypot(player.vx,player.vz);
-  $('rangeState').textContent=reload?'RECARREGANDO':mode==='peek'&&waitingCover?'VOLTE À COBERTURA':mode==='adad'&&(travel<.38||!side||side===lastSide)?'ALTERNE A / D':speed>.17?'EM MOVIMENTO':'ESTÁVEL';
+  $('rangeState').textContent=reload?'RECARREGANDO':mode==='peek'&&waitingCover?'VOLTE À COBERTURA':mode==='adad'&&(travel<.38||!side||side===lastSide)?'ALTERNE A / D':speed>.17?(crouching()?'AGACHADO · EM MOVIMENTO':'EM MOVIMENTO'):crouching()?'AGACHADO':'ESTÁVEL';
  }
  function notify(t){message=t;flashUntil=clock+.85}
  function next(ok){if(mode==='duel'){const trial={ok,shots:trialShots,moving:trialMoving,miss:trialMiss,body:trialBody,timeout:duelTimeout,damage:trialDamage,seconds:Math.round((clock-duelStart)*10)/10,reason:ok?'Duelo vencido: '+(trialShots===1?'primeiro disparo preciso.':'mantenha a consistência.'):''};if(!ok)trial.reason=duelLossReason(trial);duelLog.push(trial)}if(ok){wins++;streak++;best=Math.max(streak,best)}else{streak=0;if(health>0)failed++}if(visibleAt!==null)exposures.push(Math.max(0,clock-visibleAt));index++;if(mode==='adad')lastSide=side;if(index>=cfg.goal){finish();return}spawn()}
@@ -331,13 +335,13 @@ function makeRangeNext(mode,onHistory){
    const k=(x-W/2)/F,dx=Math.sin(player.yaw)+k*Math.cos(player.yaw),dz=Math.cos(player.yaw)-k*Math.sin(player.yaw),d=nearest(player.x,player.z,dx,dz);
    for(let j=x;j<Math.min(W,x+3);j++)depth[j]=d;
    if(!Number.isFinite(d)||d<=.01)continue;
-   const y1=horizon+(1.65-3.6)*F/d,y2=horizon+1.65*F/d;
+   const y1=horizon+(player.eye-3.6)*F/d,y2=horizon+player.eye*F/d;
    const wx=player.x+dx*d,wz=player.z+dz*d;
    const shade=Math.max(.42,1-d*.035), seam=(Math.abs(wx-Math.round(wx))<.035&&Math.abs(wz-Math.round(wz))>.07)||(Math.abs(wz-Math.round(wz))<.035&&Math.abs(wx-Math.round(wx))>.07);
    c.fillStyle='rgb('+Math.round(104*shade)+','+Math.round(125*shade)+','+Math.round(136*shade)+')';c.fillRect(x,y1,3,y2-y1);
    if(seam){c.fillStyle='#101b294d';c.fillRect(x,y1,3,y2-y1)}
-   c.fillStyle='#17242e66';c.fillRect(x,horizon+(1.65-.15)*F/d,3,Math.max(1,.15*F/d));
-   c.fillStyle='#b9c3bb55';c.fillRect(x,horizon+(1.65-2.65)*F/d,3,Math.max(1,.045*F/d));
+   c.fillStyle='#17242e66';c.fillRect(x,horizon+(player.eye-.15)*F/d,3,Math.max(1,.15*F/d));
+   c.fillStyle='#b9c3bb55';c.fillRect(x,horizon+(player.eye-2.65)*F/d,3,Math.max(1,.045*F/d));
   }
   const p=projection(target.x,0+target.y,target.z);
   if(p){const scale=F/p.z,wide=scale*.37*diff();c.save();c.beginPath();for(let x=Math.max(0,Math.floor(p.x-wide));x<=Math.min(W-1,Math.ceil(p.x+wide));x++){if(depth[x]>p.z-.10)c.rect(x,0,1,H)}c.clip();c.translate(p.x,p.y);c.scale(scale,scale);
@@ -346,7 +350,7 @@ function makeRangeNext(mode,onHistory){
    c.fillStyle='#81949b';c.fillRect(-.31,-1.38,.12,.46);c.fillRect(.19,-1.38,.12,.46);c.fillStyle='#d6ddd8';c.beginPath();c.arc(0,-1.65,.145*diff(),0,Math.PI*2);c.fill();c.strokeStyle='#ff8f85';c.lineWidth=.018;c.stroke();c.fillStyle='#263948';c.fillRect(-.10,-1.68,.20,.06);if(botEnabled&&botWarning&&!respawnAt){c.fillStyle='#ffbd69';c.fillRect(-.1,-1.97,.2,.035)}if(botEnabled&&clock<botFlash){c.fillStyle='#fff0a3';c.beginPath();c.arc(.32,-1.12,.11,0,Math.PI*2);c.fill();}c.restore();
   }
   const crossY=H/2-kick;c.strokeStyle='#95fbe1';c.lineWidth=1.5;c.beginPath();c.moveTo(W/2-9,crossY);c.lineTo(W/2-3,crossY);c.moveTo(W/2+3,crossY);c.lineTo(W/2+9,crossY);c.moveTo(W/2,crossY-9);c.lineTo(W/2,crossY-3);c.moveTo(W/2,crossY+3);c.lineTo(W/2,crossY+9);c.stroke();
-  c.save();c.translate(W-224,H+kick*.5);c.fillStyle='#17222d';c.strokeStyle='#5e7585';c.lineWidth=2;c.beginPath();c.moveTo(-42,-74);c.lineTo(75,-110);c.lineTo(158,-56);c.lineTo(185,0);c.lineTo(10,0);c.closePath();c.fill();c.stroke();c.fillStyle='#3b5261';c.beginPath();c.moveTo(12,-70);c.lineTo(-70,-143);c.lineTo(-51,-156);c.lineTo(83,-95);c.lineTo(96,-65);c.closePath();c.fill();c.restore();
+  c.save();c.translate(W-224,H+kick*.5+(1.65-player.eye)*12);c.fillStyle='#17222d';c.strokeStyle='#5e7585';c.lineWidth=2;c.beginPath();c.moveTo(-42,-74);c.lineTo(75,-110);c.lineTo(158,-56);c.lineTo(185,0);c.lineTo(10,0);c.closePath();c.fill();c.stroke();c.fillStyle='#3b5261';c.beginPath();c.moveTo(12,-70);c.lineTo(-70,-143);c.lineTo(-51,-156);c.lineTo(83,-95);c.lineTo(96,-65);c.closePath();c.fill();c.restore();
   c.fillStyle='#e5edf3';c.font='700 18px system-ui';c.textAlign='left';c.fillText(gunName+'  '+ammo+'/'+gun.capacity,20,H-24);
   if(botEnabled){c.fillStyle='#101923';c.fillRect(20,22,126,10);c.fillStyle=health>50?'#56e6bd':health>25?'#ffbd69':'#ff6573';c.fillRect(20,22,126*health/100,10);c.fillStyle='#fff';c.font='700 16px system-ui';c.textAlign='left';c.fillText(health+' HP',20,53);if(mode==='duel'){c.textAlign='right';c.fillStyle='#e5edf3';c.fillText(Math.max(0,Math.ceil(20-(clock-duelStart)))+' s',W-20,45)}if(clock<hurtFlash){c.strokeStyle='rgba(255,70,85,.65)';c.lineWidth=16;c.strokeRect(0,0,W,H)}if(respawnAt){c.fillStyle='#101923aa';c.fillRect(0,0,W,H);c.fillStyle='#fff';c.textAlign='center';c.font='800 26px system-ui';c.fillText('DUELO PERDIDO',W/2,H/2-30)}}
   if(clock<flashUntil){c.textAlign='center';c.font='700 17px system-ui';c.fillStyle='#ffce97';c.fillText(message,W/2,45)}
@@ -355,7 +359,7 @@ function makeRangeNext(mode,onHistory){
   if(dead||token!==session||!cv.isConnected){dispose();return}
   let dt=Math.min(.04,Math.max(0,(now-lastFrame)/1000));lastFrame=now;
   if(locked&&!done){
-   clock+=dt;if(respawnAt){if(clock>=respawnAt){player.x=0;player.z=1.5;player.yaw=0;player.pitch=0;player.vx=player.vz=0;keys.clear();holding=false;ammo=gun.capacity;reload=0;kick=0;next(false)}if(!done){status();paint();requestAnimationFrame(frame)}return}let x=(keys.has('d')?1:0)-(keys.has('a')?1:0),z=(keys.has('w')?1:0)-(keys.has('s')?1:0),norm=Math.max(1,Math.hypot(x,z)),speed=keys.has('shift')?1.65:3.6;
+   clock+=dt;player.eye=rangeCrouchStep(player.eye,crouching(),dt);if(respawnAt){if(clock>=respawnAt){player.x=0;player.z=1.5;player.yaw=0;player.pitch=0;player.vx=player.vz=0;keys.clear();holding=false;ammo=gun.capacity;reload=0;kick=0;next(false)}if(!done){status();paint();requestAnimationFrame(frame)}return}let x=(keys.has('d')?1:0)-(keys.has('a')?1:0),z=(keys.has('w')?1:0)-(keys.has('s')?1:0),norm=Math.max(1,Math.hypot(x,z)),speed=rangeMoveSpeed(crouching(),keys.has('shift'));
    let vx=(x*Math.cos(player.yaw)+z*Math.sin(player.yaw))*speed/norm,vz=(z*Math.cos(player.yaw)-x*Math.sin(player.yaw))*speed/norm;
    player.vx+=(vx-player.vx)*Math.min(1,dt*(x||z?20:35));player.vz+=(vz-player.vz)*Math.min(1,dt*(x||z?20:35));
    let nx=player.x+player.vx*dt,nz=player.z+player.vz*dt;
@@ -372,17 +376,17 @@ function makeRangeNext(mode,onHistory){
   }
   paint();if(!done)requestAnimationFrame(frame);
  }
- function keydown(e){if(!locked)return;let k=e.key.toLowerCase();if(['w','a','s','d','shift','r',' '].includes(k)){e.preventDefault();keys.add(k);if(k==='r'&&ammo<gun.capacity&&!reload)reload=clock+gun.reload}}
+ function keydown(e){if(!locked)return;let k=e.key.toLowerCase();if(['w','a','s','d','shift','control','c','r',' '].includes(k)){e.preventDefault();keys.add(k);if(k==='r'&&ammo<gun.capacity&&!reload)reload=clock+gun.reload}}
  function keyup(e){keys.delete(e.key.toLowerCase())}
  function unlockMouse(){holding=false}
- function clear(){keys.clear();holding=false;player.vx=player.vz=0}
+ function clear(){keys.clear();holding=false;player.vx=player.vz=0;player.eye=1.65}
  function lockChange(){locked=document.pointerLockElement===cv;clear();if(locked){started=true;settings.forEach(x=>x.disabled=true);overlay.hidden=true}else if(!done){overlay.hidden=false;overlay.querySelector('strong').textContent=started?'TREINO PAUSADO':'CAMPO DE TREINO';start.textContent=started?'Continuar treino':'Entrar no treino'}}
  function begin(){if(done)return;if(!started){gunName=$('rangeWeapon').value;gun=nextRangeGuns[gunName];ammo=gun.capacity;botEnabled=mode==='duel'||$('rangeBots').checked;status()}try{let p=cv.requestPointerLock();if(p?.catch)p.catch(()=>{overlay.querySelector('p').textContent='Não foi possível capturar o mouse. Clique novamente.'})}catch{overlay.querySelector('p').textContent='Captura do mouse indisponível neste navegador.'}}
  function dispose(){if(dead)return;dead=true;clear();if(botToggle)botToggle.onchange=null;if(document.pointerLockElement===cv)document.exitPointerLock();document.removeEventListener('pointerlockchange',lockChange);window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('mouseup',unlockMouse);window.removeEventListener('blur',clear);settings.forEach(x=>x.disabled=false);cv.onmousemove=cv.onmousedown=null;}
  document.addEventListener('pointerlockchange',lockChange);window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);window.addEventListener('mouseup',unlockMouse);window.addEventListener('blur',clear);
  cv.onmousemove=e=>{if(!locked)return;const sens=+$('rangeSens').value;player.yaw+=e.movementX*sens*.00035;player.pitch=Math.max(-235,Math.min(235,player.pitch-e.movementY*sens*.15*($('rangeInvert').checked?-1:1)))};
  cv.onmousedown=e=>{if(e.button!==0)return;if(!locked){begin();return}holding=true;shoot()};
- botEnabled=mode==='duel'||$('rangeBots').checked;$('rangeBots').onchange=()=>{if(!started){botEnabled=mode==='duel'||$('rangeBots').checked;status()}};overlay.hidden=false;overlay.querySelector('strong').textContent='CAMPO DE TREINO';overlay.querySelector('p').textContent='Mouse para mirar · WASD para andar · clique para disparar. Com bots ativos, use cobertura e não demore.';start.hidden=false;start.textContent='Entrar no treino';start.onclick=begin;status();requestAnimationFrame(frame);
+ botEnabled=mode==='duel'||$('rangeBots').checked;$('rangeBots').onchange=()=>{if(!started){botEnabled=mode==='duel'||$('rangeBots').checked;status()}};overlay.hidden=false;overlay.querySelector('strong').textContent='CAMPO DE TREINO';overlay.querySelector('p').textContent='Mouse para mirar · WASD para andar · Ctrl ou C para agachar · clique para disparar. Com bots ativos, use cobertura e não demore.';start.hidden=false;start.textContent='Entrar no treino';start.onclick=begin;status();requestAnimationFrame(frame);
  return {dispose,get started(){return started},get done(){return done}};
 }
 
