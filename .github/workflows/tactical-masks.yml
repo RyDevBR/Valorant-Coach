@@ -10,6 +10,7 @@ jobs:
   masks:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -37,8 +38,20 @@ jobs:
                   if sum(x.bit_count() for x in bits)<500: raise ValueError('empty mask')
                   out[m['displayName']]={'n':128,'bits':base64.b64encode(bits).decode()}
               except Exception as e: print('MAP_ERROR',m.get('displayName'),str(e))
+          open('/tmp/tac-data.json','w').write(json.dumps(maps))
           print('MASK_JSON_BEGIN')
           print(json.dumps(out,separators=(',',':')))
           print('MASK_JSON_END')
           if not out: raise RuntimeError('No masks')
           PY
+      - name: Audit attack and defense with actual map callouts
+        run: |
+          node <<'JS'
+          const fs=require('fs'),html=fs.readFileSync('Coach_NEXT.html.html','utf8'),masks=JSON.parse(fs.readFileSync('tactical-masks.json','utf8')),maps=JSON.parse(fs.readFileSync('/tmp/tac-data.json','utf8'));
+          const source=html.slice(html.indexOf('const tacticMaps='),html.indexOf('let tacticAssets='));
+          const audit=new Function('maps','masks',source+`
+          const results=[];
+          for(const row of tacticMaps){const a=maps.find(m=>m.displayName===row[0]),item=masks[row[0]],mask=tacticDecodeMask(item?.bits,item?.n);const list=(a?.callouts||[]).map(q=>({name:q.superRegionName+' '+q.regionName,short:q.regionName,p:[(q.location.y*a.xMultiplier+a.xScalarToAdd)*800,(q.location.x*a.yMultiplier+a.yScalarToAdd)*800]}));const names=row[2].split(',');
+          for(const side of ['attack','defense']){const marks=tacticBuildExample(row[0],side,list,names,mask,{}).filter(m=>m.kind==='agent');results.push({map:row[0],side,count:marks.length,missing:names.filter(n=>!marks.some(m=>m.label===n)),invalid:marks.filter(m=>tacticClearance(mask,m.points[0])<16).map(m=>m.label),regions:marks.length<5?list.map(q=>q.name):[]});}}return results;`)(maps,masks);
+          console.log('AUDIT_JSON='+JSON.stringify(audit));
+          JS
