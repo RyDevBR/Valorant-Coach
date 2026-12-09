@@ -32,7 +32,7 @@ jobs:
             page.on('pageerror',e=>errors.push(String(e)));
             const sleep=ms=>page.waitForTimeout(ms);
             async function nav(n){await page.locator('#nav').getByRole('button',{name:n,exact:true}).click();await sleep(500)}
-            let actual=[];
+            let actual=[],marks={};let t0=Date.now(),seed=19731;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};const between=(a,b)=>a+(b-a)*rnd();const mark=k=>{marks[k]=(Date.now()-t0)/1000;console.log('MARK',k,marks[k])};
             try{
               await page.goto('http://localhost:8080/Coach_NEXT.html.html');
               await page.waitForSelector('#nav');
@@ -46,8 +46,8 @@ jobs:
               const canvas=page.locator('#aimRange');
               await canvas.scrollIntoViewIfNeeded();
               await page.waitForFunction(()=>document.getElementById('aimMessage')?.textContent.includes('Acerte a cabeça'));
-              let last=0;
-              for(let i=0;i<40;i++){
+              mark('flickStart');let last=0,mouse=await canvas.boundingBox().then(r=>({x:r.x+r.width/2,y:r.y+r.height/2}));
+              for(let i=0;i<35;i++){
                 if(await page.locator('#aimFinish').innerText())break;
                 const p=await canvas.evaluate(cv=>{
                   const d=cv.getContext('2d').getImageData(0,0,900,400).data;
@@ -56,13 +56,19 @@ jobs:
                   if(xs.length<3)return null;
                   const r=cv.getBoundingClientRect();return {x:r.left+(xs[0]+xs.at(-1))/2*r.width/900,y:r.top+165*r.height/400};
                 });
-                if(p){await page.mouse.move(p.x,p.y,{steps:5});await page.mouse.click(p.x,p.y);await sleep(410)}else await sleep(100);
+                if(p){
+                  await sleep(between(180,420));
+                  const bad=rnd()<.23,ex=between(-5,5)+(bad?(rnd()<.5?-1:1)*between(15,25):0),ey=between(-5,5);
+                  const dest={x:p.x+ex,y:p.y+ey},start={...mouse},n=Math.round(between(9,17)),bend=between(-16,16);
+                  for(let k=1;k<=n;k++){const t=k/n,e=t*t*(3-2*t);await page.mouse.move(start.x+(dest.x-start.x)*e,start.y+(dest.y-start.y)*e+bend*Math.sin(t*Math.PI));await sleep(between(12,21))}
+                  mouse=dest;await sleep(between(60,180));await page.mouse.down();await sleep(between(25,65));await page.mouse.up();await sleep(between(210,420));
+                }else await sleep(100);
               }
               const result=await page.locator('#aimFinish').innerText();
               console.log('ACTUAL_AIM_RESULT',result);
               if(!result.includes('Treino finalizado'))throw Error('2D session did not finish');
               actual.push('Flicks: '+result);
-              await sleep(2300);
+              mark('flickEnd');await sleep(2800);
               await nav('Arena 3D clássica');
               await page.locator('#motion').selectOption('0');
               const world=page.locator('#world');
@@ -74,10 +80,10 @@ jobs:
               const lock=await page.evaluate(()=>document.pointerLockElement?.id);
               console.log('POINTER_LOCK',lock);
               if(lock==='world'){
-                await page.keyboard.down('a');await sleep(350);await page.keyboard.up('a');
-                await page.keyboard.down('w');await sleep(350);await page.keyboard.up('w');
-                await page.keyboard.down('Control');await sleep(400);await page.keyboard.up('Control');
-                for(let i=0;i<45;i++){
+                mark('arenaStart');
+                await page.keyboard.down('a');await sleep(450);await page.keyboard.up('a');
+                await page.keyboard.down('w');await sleep(300);await page.keyboard.up('w');
+                for(let i=0;i<40;i++){
                   const target=await world.evaluate(cv=>{
                     const d=cv.getContext('2d').getImageData(0,0,1000,520).data;
                     let best=null;
@@ -97,21 +103,24 @@ jobs:
                     return best;
                   });
                   if(!target){await world.dispatchEvent('mousemove',{movementX:75,movementY:0});await sleep(150);continue}
-                  const dx=Math.atan((target.x-500)/480)/.0021;
-                  const dy=(target.y-260)/.9;
-                  // Send mouse input events to the original application, not modifications to its state.
-                  await world.dispatchEvent('mousemove',{movementX:Math.round(dx),movementY:Math.round(dy)});
-                  await sleep(180);
-                  await world.dispatchEvent('click',{button:0});
-                  await sleep(350);
+                  if(i===5||i===12){const k=i===5?'d':'a';await page.keyboard.down(k);await sleep(between(270,450));await page.keyboard.up(k);await sleep(180);continue}
+                  if(i===8){await page.keyboard.press('r');await sleep(1450);continue}
+                  if(i===15){await page.keyboard.down('Control');await sleep(420);await page.keyboard.up('Control');await sleep(240);continue}
+                  const err=rnd()<.25?(rnd()<.5?-1:1)*between(14,32):between(-5,5);
+                  const dx=Math.atan((target.x-500+err)/480)/.0021;
+                  const dy=(target.y-260+between(-6,6))/.9;
+                  const n=Math.round(between(10,19)),bend=between(-12,12);let oldX=0,oldY=0;
+                  await sleep(between(170,390));
+                  for(let k=1;k<=n;k++){const t=k/n,e=t*t*(3-2*t);const x=Math.round(dx*e),y=Math.round(dy*e+bend*Math.sin(Math.PI*t));await world.dispatchEvent('mousemove',{movementX:x-oldX,movementY:y-oldY});oldX=x;oldY=y;await sleep(between(17,28))}
+                  await sleep(between(90,210));await world.dispatchEvent('click',{button:0});await sleep(between(270,550));
                   if(await page.locator('#arenaSummary').isVisible())break;
                 }
-                const score=await page.locator('#worldscore').innerText();console.log('ACTUAL_3D_SCORE',score);actual.push('Arena 3D: '+score);
-                await page.keyboard.press('Escape');
+                mark('arenaEnd');const score=await page.locator('#worldscore').innerText();console.log('ACTUAL_3D_SCORE',score);actual.push('Arena 3D: '+score);
+                await sleep(3000);await page.keyboard.press('Escape');
               }
               await sleep(1200);
               console.log('PAGE_ERRORS',JSON.stringify(errors));
-              fs.writeFileSync('recordings/session.txt',actual.join('\n')+'\nErrors: '+JSON.stringify(errors));
+              fs.writeFileSync('recordings/session.txt',actual.join('\n')+'\nErrors: '+JSON.stringify(errors));fs.writeFileSync('recordings/marks.json',JSON.stringify(marks));
             }finally{await context.close();await browser.close()}
           })().catch(e=>{console.error(e);process.exit(1)});
           JS
@@ -125,8 +134,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: coach-real-gameplay
+          name: coach-natural-gameplay
           path: |
             recordings/*.mp4
             recordings/*.webm
             recordings/session.txt
+            recordings/marks.json
