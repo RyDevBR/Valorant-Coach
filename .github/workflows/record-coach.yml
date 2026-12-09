@@ -16,6 +16,7 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --no-package-lock playwright
       - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
       - name: Record actual app using browser inputs
         run: |
           mkdir -p recordings
@@ -76,24 +77,33 @@ jobs:
                 await page.keyboard.down('a');await sleep(350);await page.keyboard.up('a');
                 await page.keyboard.down('w');await sleep(350);await page.keyboard.up('w');
                 await page.keyboard.down('Control');await sleep(400);await page.keyboard.up('Control');
-                for(let i=0;i<25;i++){
+                for(let i=0;i<45;i++){
                   const target=await world.evaluate(cv=>{
                     const d=cv.getContext('2d').getImageData(0,0,1000,520).data;
                     let best=null;
-                    for(let y=100;y<420;y+=3)for(let x=40;x<960;x+=3){
-                      const k=(y*1000+x)*4;if(d[k]===255&&d[k+1]===70&&d[k+2]===85){
-                        const dist=(x-500)**2+(y-260)**2;
-                        if(!best||dist<best.dist)best={x,y,dist};
+                    const red=(x,y)=>{const k=(y*1000+x)*4;return d[k]===255&&d[k+1]===70&&d[k+2]===85};
+                    for(let y=40;y<480;y+=2){
+                      for(let x=10;x<990;x++){
+                        if(!red(x,y))continue;
+                        const left=x;while(x<990&&red(x,y))x++;
+                        const w=x-left;if(w<5)continue;
+                        const center=(left+x-1)/2;
+                        // prefer substantial horizontal chords near the crosshair.
+                        const merit=(center-500)**2+(y-260)**2-100*w;
+                        if(!best||merit<best.merit)best={x:center,y,merit,w};
                       }
-                    }return best;
+                    }
+                    if(best){let y0=best.y,y1=best.y;const x=Math.round(best.x);while(y0>0&&red(x,y0-1))y0--;while(y1<519&&red(x,y1+1))y1++;best.y=(y0+y1)/2}
+                    return best;
                   });
-                  if(!target)break;
-                  const dx=Math.max(-100,Math.min(100,(target.x-500)/1.6));
-                  const dy=Math.max(-100,Math.min(100,(target.y-260)/.9));
-                  // Actual mouse movement event, no modification to score or targets.
-                  await page.mouse.move(r.x+r.width/2+dx,r.y+r.height/2+dy);
-                  await sleep(120);
-                  await page.mouse.down();await page.mouse.up();await sleep(260);
+                  if(!target){await world.dispatchEvent('mousemove',{movementX:75,movementY:0});await sleep(150);continue}
+                  const dx=Math.atan((target.x-500)/480)/.0021;
+                  const dy=(target.y-260)/.9;
+                  // Send mouse input events to the original application, not modifications to its state.
+                  await world.dispatchEvent('mousemove',{movementX:Math.round(dx),movementY:Math.round(dy)});
+                  await sleep(180);
+                  await world.dispatchEvent('click',{button:0});
+                  await sleep(350);
                   if(await page.locator('#arenaSummary').isVisible())break;
                 }
                 const score=await page.locator('#worldscore').innerText();console.log('ACTUAL_3D_SCORE',score);actual.push('Arena 3D: '+score);
@@ -118,4 +128,5 @@ jobs:
           name: coach-real-gameplay
           path: |
             recordings/*.mp4
+            recordings/*.webm
             recordings/session.txt
