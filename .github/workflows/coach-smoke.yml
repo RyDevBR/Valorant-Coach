@@ -1,0 +1,69 @@
+name: Coach NEXT browser smoke tests
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Coach_NEXT.html.html'
+      - 'index.html'
+      - 'tactical-masks.json'
+      - '.github/workflows/coach-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate JavaScript syntax
+        run: |
+          node <<'JS'
+          const fs=require('fs'),vm=require('vm');
+          for(const path of ['index.html','Coach_NEXT.html.html']){
+            const html=fs.readFileSync(path,'utf8');
+            let n=0;
+            for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){
+              if(/application\/ld\+json|\bsrc\s*=/.test(m[1])) continue;
+              new vm.Script(m[2],{filename:path+'#'+(++n)});
+            }
+            console.log(path+': '+n+' inline scripts validated');
+          }
+          JS
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Smoke test main features
+        run: |
+          python -m http.server 8080 > /tmp/coach-http.log 2>&1 &
+          node <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            try{
+              const page=await browser.newPage();const errors=[];
+              page.on('pageerror',e=>errors.push(String(e)));
+              await page.goto('http://localhost:8080/index.html');
+              await page.getByRole('link',{name:'Começar a treinar'}).click();
+              await page.waitForSelector('#nav');
+              async function nav(name){await page.locator('#nav').getByRole('button',{name,exact:true}).click();}
+              await nav('Treinar');
+              await page.locator('#rangeQuality').selectOption('low');
+              await page.locator('#rangeQuality').selectOption('high');
+              await page.locator('#rangeReset').click();
+              await nav('Duelo PRO');
+              await page.locator('#rangeQuality').selectOption('auto');
+              await nav('Arena 3D clássica');
+              await page.waitForSelector('#world');
+              await nav('Central Tática');
+              await page.waitForSelector('#tacMap');
+              await nav('Editor de mira');
+              await nav('Economia');
+              await nav('Início');
+              if(errors.length)throw Error(errors.join('\n'));
+              console.log('Smoke tests: training, reset, duel, classic arena, tactics, crosshair, economy, navigation passed');
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
