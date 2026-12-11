@@ -709,7 +709,7 @@ function performance20(v){
 }
 
 const round20Scenarios={
- clutch:{name:'Clutch 1v2',side:'attack',count:2,seconds:35,hp:70,description:'Proteja a spike até o tempo acabar ou elimine os dois bots.'},
+ clutch:{name:'Clutch 1v2',side:'attack',count:2,seconds:35,hp:70,description:'Proteja a spike contra dois bots que avançam e tentam desarmá-la. Vença pelo tempo ou elimine os dois.'},
  retake:{name:'Retake 1v2',side:'defense',count:2,seconds:38,hp:100,description:'Retome o bomb e desarme a spike antes do tempo acabar. Segure E por 7 segundos.'},
  pressure:{name:'Retake 1v3',side:'defense',count:3,seconds:42,hp:100,description:'Três bots, uma spike e tempo limitado. Desarme a spike para vencer.'}
 };
@@ -723,7 +723,7 @@ function round20Create(mode,difficulty='Normal'){
  const cfg=round20Scenarios[mode];if(!cfg)throw Error('Modo inválido');if(!['Fácil','Normal','Difícil'].includes(difficulty))difficulty='Normal';
  const start=cfg.side==='attack'?{x:850,y:300}:{x:110,y:300};
  const spots=cfg.side==='attack'?[[160,300],[360,290],[365,400]]:[[850,150],[850,480],[650,130]];
- return {mode,difficulty,time:cfg.seconds,elapsed:0,hp:cfg.hp,p:{...start},bots:spots.slice(0,cfg.count).map(([x,y],i)=>({x,y,hp:100,i,seen:0,cool:0,baseY:y})),ammo:25,reserve:50,reload:0,cool:0,smoke:null,smokes:1,defuse:0,shots:0,hits:0,kills:0,result:null,reason:'',flash:0,shot:null};
+ return {mode,difficulty,time:cfg.seconds,elapsed:0,hp:cfg.hp,p:{...start},bots:spots.slice(0,cfg.count).map(([x,y],i)=>({x,y,hp:100,i,seen:0,cool:0,baseY:y})),ammo:25,reserve:50,reload:0,cool:0,smoke:null,smokes:1,defuse:0,enemyDefuse:0,shots:0,hits:0,kills:0,result:null,reason:'',flash:0,shot:null};
 }
 function round20Finish(g,win,reason){if(g.result!==null)return;g.result=win?'win':'loss';g.reason=reason}
 function round20Smoke(g,x,y){if(g.result!==null||!g.smokes||!Number.isFinite(x)||!Number.isFinite(y)||round20Dist(g.p,{x,y})>330||round20Blocked(x,y))return false;g.smokes--;g.smoke={x,y,radius:85,until:g.elapsed+8};return true}
@@ -745,9 +745,10 @@ function round20Tick(g,dt,keys,aim,fire){
  const profile=g.difficulty==='Fácil'?{reaction:1.4,damage:12,interval:1.1,speed:65}:g.difficulty==='Difícil'?{reaction:.7,damage:22,interval:.7,speed:105}:{reaction:1,damage:16,interval:.9,speed:82};
  for(const b of g.bots){if(!b.hp)continue;b.cool=Math.max(0,b.cool-dt);const visible=round20Dist(b,g.p)<400&&round20Line(b,g.p,g.smoke);
  if(visible){b.seen+=dt;if(b.seen>=profile.reaction&&b.cool<=0){g.hp=Math.max(0,g.hp-profile.damage);b.cool=profile.interval;g.flash=g.elapsed+.18}}
- else{b.seen=0;const ty=b.baseY+Math.sin(g.elapsed*.8+b.i*1.8)*48;round20Move(b,0,Math.sign(ty-b.y)*Math.min(Math.abs(ty-b.y),profile.speed*dt));}
+ else{b.seen=0;if(cfg.side==='attack'){if(round20Dist(b,round20Spike)>32){const dest=b.x<710?{x:Math.min(735,b.x+100),y:315}:round20Spike;const dx=dest.x-b.x,dy=dest.y-b.y,d=Math.max(1,Math.hypot(dx,dy));round20Move(b,dx/d*Math.min(d,profile.speed*dt),dy/d*Math.min(d,profile.speed*dt));}}else{const ty=b.baseY+Math.sin(g.elapsed*.8+b.i*1.8)*48;round20Move(b,0,Math.sign(ty-b.y)*Math.min(Math.abs(ty-b.y),profile.speed*dt));}}
  }
  if(g.hp<=0){round20Finish(g,false,'Você foi eliminado. Use cobertura e isole os duelos.');return}
+ if(cfg.side==='attack'){const defuser=g.bots.some(b=>b.hp>0&&round20Dist(b,round20Spike)<=32&&!round20Line(b,g.p,g.smoke));g.enemyDefuse=defuser?g.enemyDefuse+dt:0;if(g.enemyDefuse>=7&&g.time>0){round20Finish(g,false,'Os bots desarmaram a spike. Proteja o bomb até o final.');return}}
  if(cfg.side==='defense'&&keys.has('e')&&round20Dist(g.p,round20Spike)<=40&&!x&&!y&&!fire){g.defuse=Math.min(7,g.defuse+dt)}else g.defuse=0;
  if(cfg.side==='defense'&&g.defuse>=7&&g.time>0){round20Finish(g,true,'Spike desarmada!');return}
  if(g.time<=0)round20Finish(g,cfg.side==='attack',cfg.side==='attack'?'A spike detonou. Clutch vencido!':'O tempo acabou antes do desarme.');
@@ -774,7 +775,7 @@ function round20View(v){
  if(g.shot&&g.elapsed<g.shot.until){c.strokeStyle='#ffdc85';c.lineWidth=2;c.beginPath();c.moveTo(g.shot.a.x,g.shot.a.y);c.lineTo(g.shot.b.x,g.shot.b.y);c.stroke()}c.strokeStyle='#e5edf3';c.lineWidth=1;c.beginPath();c.arc(aim.x,aim.y,6,0,Math.PI*2);c.stroke();if(g.defuse){c.fillStyle='#102332';c.fillRect(g.p.x-32,g.p.y+22,64,7);c.fillStyle='#79e3c7';c.fillRect(g.p.x-32,g.p.y+22,64*g.defuse/7,7)}
  if(g.elapsed<g.flash){c.strokeStyle='#ff465599';c.lineWidth=12;c.strokeRect(0,0,960,600)}if(paused&&g.result===null){c.fillStyle='#0b121a99';c.fillRect(0,0,960,600);c.fillStyle='#fff';c.textAlign='center';c.font='bold 28px system-ui';c.fillText('PAUSADO',480,300);c.textAlign='left'}
  }
- function hud(){if(!g)return;$('r20hud').textContent=Math.ceil(g.time)+' s  ·  Vida '+g.hp+'  ·  Munição '+g.ammo+'/'+g.reserve+'  ·  Bots '+g.kills+'/'+g.bots.length+'  ·  Smoke '+g.smokes+(g.reload?'  ·  Recarregando':'')+(g.defuse?'  ·  Desarme '+g.defuse.toFixed(1)+'/7 s':'')}
+ function hud(){if(!g)return;$('r20hud').textContent=Math.ceil(g.time)+' s  ·  Vida '+g.hp+'  ·  Munição '+g.ammo+'/'+g.reserve+'  ·  Bots '+g.kills+'/'+g.bots.length+'  ·  Smoke '+g.smokes+(g.reload?'  ·  Recarregando':'')+(g.defuse?'  ·  Desarme '+g.defuse.toFixed(1)+'/7 s':'')+(g.enemyDefuse?'  ·  BOT DESARMANDO '+g.enemyDefuse.toFixed(1)+'/7 s':'')}
  function finish(){if(recorded)return;recorded=true;paused=true;keys.clear();firing=false;$('r20pause').disabled=true;$('r20mode').disabled=$('r20diff').disabled=false;const r=round20Record(g);s.round20History=[r,...round20Rows(s)].slice(0,100);save();$('r20report').innerHTML='<div class="arenaPBCard"><h2>'+(r.win?'VITÓRIA':'DERROTA')+' · '+r.score+' pontos</h2><p>'+arenaEscape(g.reason)+'</p><p>'+r.kills+' eliminações · '+r.accuracy+'% precisão · '+r.seconds+' s</p><button onclick="tab=23;render()">Ver ranking</button></div>';hud();paint()}
  function frame(now){raf=0;if(disposed||paused||!g)return;const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;round20Tick(g,dt,keys,aim,firing);paint();if(now-lastHud>100){hud();lastHud=now}if(g.result!==null){finish();return}raf=requestAnimationFrame(frame)}
  function pause(){if(!g||g.result!==null||paused)return;paused=true;keys.clear();firing=false;cancelAnimationFrame(raf);raf=0;$('r20pause').textContent='Continuar';paint()}
@@ -783,7 +784,7 @@ function round20View(v){
  $('r20pause').onclick=()=>paused?resume():pause();
  function kd(e){if(e.key==='Escape'){pause();return}if(paused||document.activeElement!==cv)return;const k=e.key.toLowerCase();if(['w','a','s','d','shift','e','q','r'].includes(k)){e.preventDefault();keys.add(k);if(!e.repeat&&k==='q')round20Smoke(g,aim.x,aim.y);if(!e.repeat&&k==='r')round20Reload(g)}}
  function ku(e){keys.delete(e.key.toLowerCase())}function up(){firing=false}function hide(){if(document.hidden)pause()}
- cv.onmousemove=e=>{aim=point(e)};cv.onmousedown=e=>{if(e.button!==0||paused)return;cv.focus();aim=point(e);firing=true};cv.onblur=pause;window.addEventListener('keydown',kd);window.addEventListener('keyup',ku);window.addEventListener('mouseup',up);window.addEventListener('blur',pause);document.addEventListener('visibilitychange',hide);
+ cv.onmousemove=e=>{aim=point(e)};cv.onmousedown=e=>{if(e.button!==0||paused)return;cv.focus();aim=point(e);firing=true};cv.onblur=e=>{keys.clear();firing=false;if(e.relatedTarget!==$('r20pause'))pause()};window.addEventListener('keydown',kd);window.addEventListener('keyup',ku);window.addEventListener('mouseup',up);window.addEventListener('blur',pause);document.addEventListener('visibilitychange',hide);
  activeRangeCleanup=()=>{disposed=true;cancelAnimationFrame(raf);keys.clear();firing=false;window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);window.removeEventListener('mouseup',up);window.removeEventListener('blur',pause);document.removeEventListener('visibilitychange',hide);cv.onblur=cv.onmousedown=cv.onmousemove=null};paint();
 }
 
