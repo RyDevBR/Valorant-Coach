@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://rydevbr.github.io/Valorant-Coach/sitemap.xml
