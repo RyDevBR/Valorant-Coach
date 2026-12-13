@@ -364,7 +364,7 @@ function makeRangeNext(mode,onHistory){
   overlay.hidden=false;overlay.querySelector('strong').textContent='SESSÃO CONCLUÍDA';overlay.querySelector('p').textContent='Confira seu diagnóstico abaixo.';start.hidden=false;start.textContent='Ver diagnóstico';start.onclick=()=>$('rangeReport').scrollIntoView({block:'start',behavior:'auto'});dispose();
  }
  function shoot(){
-  if(!locked||done||respawnAt||reload||clock-lastShot<gun.interval)return;
+  if((!locked&&!touchMode)||done||respawnAt||reload||clock-lastShot<gun.interval)return;
   if(!ammo){reload=clock+gun.reload;return}
   if(clock-lastShot>.35)burstCount=0;if(mode==='burst'&&burstCount>=3){holding=false;notify('AGUARDE A RECUPERAÇÃO DA MIRA');return}
   const speed=Math.hypot(player.vx,player.vz),h=projection(target.x,1.65+target.y,target.z),b=projection(target.x,1.14+target.y,target.z);
