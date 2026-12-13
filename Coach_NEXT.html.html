@@ -869,4 +869,93 @@ const originalRender=render;render=function(){originalRender();if(tab===0){homeD
   main > #nav { grid-template-columns:1fr!important; max-height:210px!important; }
   #view .rangeOptions { grid-template-columns:1fr!important; }
 }
-</style></html>
+</style>
+<style id="coach-next-mobile-immersive">
+@media (max-width: 900px) and (pointer: coarse) {
+  #view .rangeSection.mobile-immersive,
+  #view .rangeSection.mobile-immersive:fullscreen {
+    position:fixed!important; inset:0!important; z-index:99999!important;
+    width:100vw!important; height:100dvh!important; max-width:none!important;
+    margin:0!important; padding:10px!important; border:0!important; border-radius:0!important;
+    display:flex!important; flex-direction:column!important; gap:6px!important;
+    overflow:hidden!important; background:#080f18!important;
+  }
+  .rangeSection.mobile-immersive .rangeTitle,
+  .rangeSection.mobile-immersive .rangeModes,
+  .rangeSection.mobile-immersive #rangeDesc,
+  .rangeSection.mobile-immersive .rangeOptions,
+  .rangeSection.mobile-immersive .rangeExtraSettings,
+  .rangeSection.mobile-immersive>p:last-child {display:none!important}
+  .rangeSection.mobile-immersive .rangeHUD {flex:0 0 auto!important;margin:0!important;padding:2px 4px!important;gap:6px 12px!important;font-size:12px!important}
+  .rangeSection.mobile-immersive .rangeHUD strong {font-size:18px!important}
+  .rangeSection.mobile-immersive .rangeViewport {
+    flex:1 1 auto!important; min-height:0!important; width:100%!important;
+    aspect-ratio:auto!important; border:0!important; border-radius:10px!important;
+    display:flex!important; align-items:stretch!important; justify-content:stretch!important;
+  }
+  .rangeSection.mobile-immersive #rangeCanvas {
+    width:100%!important; height:100%!important; max-height:100%!important;
+    aspect-ratio:auto!important; object-fit:fill!important; touch-action:none!important;
+  }
+  .rangeSection.mobile-immersive #rangeOverlay {z-index:5!important}
+  .rangeSection.mobile-immersive .rangeTouchControls.active {
+    flex:0 0 auto!important; margin:0!important; padding:7px 10px!important;
+    min-height:82px!important; align-items:center!important;
+  }
+  .rangeSection.mobile-immersive .rangeTouchControls button {min-width:48px!important;min-height:48px!important}
+  .rangeSection.mobile-immersive .touchMove>button {min-width:52px!important;min-height:44px!important}
+  .rangeSection.mobile-immersive .touchActions {grid-template-columns:repeat(3,minmax(58px,1fr))!important}
+  .rangeSection.mobile-immersive #rangeTouchFire {grid-column:auto!important;min-height:54px!important}
+  .rangeSection.mobile-immersive .rangeBottom {flex:0 0 auto!important;margin:0!important;gap:8px!important}
+  .rangeSection.mobile-immersive .rangeBottom small {font-size:10px!important}
+  .rangeSection.mobile-immersive .rangeBottom button {min-height:36px!important}
+  .rangeSection.mobile-immersive #rangeExitImmersive {position:absolute!important;top:8px!important;right:8px!important;z-index:10!important;min-height:36px!important;padding:6px 10px!important;background:#111c28eF!important;border:1px solid #718096!important}
+}
+</style>
+
+<script id="coach-next-immersive-runtime">
+(()=>{
+ const originalMakeRange=window.makeRangeNext;
+ if(typeof originalMakeRange!=="function") return;
+ window.makeRangeNext=function(...args){
+   const result=originalMakeRange.apply(this,args);
+   const start=document.getElementById("rangeStart");
+   const section=document.querySelector("#view .rangeSection");
+   const viewport=document.querySelector("#view .rangeViewport");
+   if(start&&section&&viewport&&!start.dataset.immersiveBound){
+     start.dataset.immersiveBound="1";
+     const originalStart=start.onclick;
+     start.onclick=function(ev){
+       const mobile=window.matchMedia("(max-width: 900px) and (pointer: coarse)").matches;
+       if(mobile){
+         section.classList.add("mobile-immersive");
+         let exit=document.getElementById("rangeExitImmersive");
+         if(!exit){
+           exit=document.createElement("button");
+           exit.type="button";exit.id="rangeExitImmersive";exit.textContent="SAIR ✕";
+           exit.setAttribute("aria-label","Sair do modo de treino em tela cheia");
+           viewport.appendChild(exit);
+           exit.addEventListener("click",async()=>{
+             section.classList.remove("mobile-immersive");
+             if(document.fullscreenElement===section){try{await document.exitFullscreen()}catch{}}
+             try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock()}catch{}
+           });
+         }
+         const fs=section.requestFullscreen?section.requestFullscreen():Promise.reject();
+         if(fs&&typeof fs.then==="function"){
+           fs.then(()=>{try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{})}catch{}})
+             .catch(()=>{section.classList.add("mobile-immersive");});
+         }
+       }
+       if(typeof originalStart==="function") return originalStart.call(this,ev);
+     };
+   }
+   return result;
+ };
+ document.addEventListener("fullscreenchange",()=>{
+   const section=document.querySelector("#view .rangeSection");
+   if(section&&!document.fullscreenElement)section.classList.remove("mobile-immersive");
+ });
+})();
+</script>
+</html>
