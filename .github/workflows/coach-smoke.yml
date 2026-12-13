@@ -6,6 +6,8 @@ on:
       - 'Coach_NEXT.html.html'
       - 'index.html'
       - 'tactical-masks.json'
+      - 'sitemap.xml'
+      - 'robots.txt'
       - '.github/workflows/coach-smoke.yml'
 permissions:
   contents: read
@@ -30,6 +32,19 @@ jobs:
             }
             console.log(path+': '+n+' inline scripts validated');
           }
+          JS
+      - name: Verify search engine discovery files
+        run: |
+          node <<'JS'
+          const fs=require('fs');
+          const robots=fs.readFileSync('robots.txt','utf8');
+          const sitemap=fs.readFileSync('sitemap.xml','utf8');
+          if(!robots.includes('Allow: /')) throw Error('robots.txt must allow crawling');
+          if(!robots.includes('https://rydevbr.github.io/Valorant-Coach/sitemap.xml')) throw Error('robots.txt must reference sitemap');
+          for(const path of ['https://rydevbr.github.io/Valorant-Coach/','https://rydevbr.github.io/Valorant-Coach/como-melhorar-mira-valorant.html','https://rydevbr.github.io/Valorant-Coach/Coach_NEXT.html.html']){
+            if(!sitemap.includes('<loc>'+path+'</loc>')) throw Error('Missing sitemap URL: '+path);
+          }
+          console.log('robots.txt and sitemap.xml validated');
           JS
       - name: Install browser test dependencies
         run: |
