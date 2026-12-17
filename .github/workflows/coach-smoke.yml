@@ -112,6 +112,7 @@ jobs:
               if(await page.locator('#mobileNavToggle').isVisible())throw Error('Mobile toggle should be hidden on desktop');
               if(!await page.locator('#nav').isVisible())throw Error('Desktop navigation should remain visible');
               console.log('Responsive smoke tests: mobile collapsed menu, open/select/close, current label and desktop sidebar passed');
+              await page.setViewportSize({width:390,height:844});
               await page.waitForFunction('!!navigator.serviceWorker.controller');
               await page.context().setOffline(true);
               await page.reload({waitUntil:'domcontentloaded'});
