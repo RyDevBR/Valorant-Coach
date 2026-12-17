@@ -5,6 +5,8 @@ on:
     paths:
       - 'Coach_NEXT.html.html'
       - 'responsive.css'
+      - 'sw.js'
+      - 'manifest.webmanifest'
       - 'index.html'
       - 'tactical-masks.json'
       - 'sitemap.xml'
@@ -34,12 +36,18 @@ jobs:
             console.log(path+': '+n+' inline scripts validated');
           }
           JS
+          node --check sw.js
       - name: Verify search engine discovery files
         run: |
           node <<'JS'
           const fs=require('fs');
           const robots=fs.readFileSync('robots.txt','utf8');
           const sitemap=fs.readFileSync('sitemap.xml','utf8');
+          const manifest=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
+          if(manifest.display!=='standalone') throw Error('PWA manifest must use standalone display');
+          if(!manifest.icons?.length) throw Error('PWA manifest must include an icon');
+          const sw=fs.readFileSync('sw.js','utf8');
+          for(const asset of ['Coach_NEXT.html.html','index.html','responsive.css','Coach_logo.svg']) if(!sw.includes(asset)) throw Error('PWA shell missing '+asset);
           if(!robots.includes('Allow: /')) throw Error('robots.txt must allow crawling');
           if(!robots.includes('https://rydevbr.github.io/Valorant-Coach/sitemap.xml')) throw Error('robots.txt must reference sitemap');
           for(const path of ['https://rydevbr.github.io/Valorant-Coach/','https://rydevbr.github.io/Valorant-Coach/como-melhorar-mira-valorant.html','https://rydevbr.github.io/Valorant-Coach/Coach_NEXT.html.html']){
@@ -62,6 +70,8 @@ jobs:
               const page=await browser.newPage();const errors=[];
               page.on('pageerror',e=>errors.push(String(e)));
               await page.goto('http://localhost:8080/index.html');
+              if(!await page.locator('link[rel="manifest"]').count())throw Error('Landing page PWA manifest link missing');
+              if(!await page.locator('#installCoachApp').count())throw Error('Landing page install control missing');
               await page.getByRole('link',{name:'Começar a treinar'}).click();
               await page.waitForSelector('#nav');
               async function nav(name){await page.locator('#nav').getByRole('button',{name,exact:true}).click();}
@@ -83,6 +93,9 @@ jobs:
               await page.setViewportSize({width:390,height:844});
               await page.goto('http://localhost:8080/Coach_NEXT.html.html');
               const mobileToggle=page.locator('#mobileNavToggle'),mobileNav=page.locator('#nav');
+              if(!await page.locator('link[rel="manifest"]').count())throw Error('Coach app manifest link missing');
+              if(!await page.locator('#installCoachApp').count())throw Error('Coach app install control missing');
+              await page.evaluate(async()=>{const reg=await navigator.serviceWorker.ready;if(!reg.active)throw Error('Service worker did not activate');});
               if(!await mobileToggle.isVisible())throw Error('Mobile navigation toggle is not visible');
               if(await mobileNav.isVisible())throw Error('Mobile navigation should start collapsed');
               await mobileToggle.click();
