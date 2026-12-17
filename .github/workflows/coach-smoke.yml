@@ -7,6 +7,7 @@ on:
       - 'responsive.css'
       - 'sw.js'
       - 'manifest.webmanifest'
+      - 'tests/sw-cache.test.cjs'
       - 'index.html'
       - 'tactical-masks.json'
       - 'sitemap.xml'
@@ -37,6 +38,7 @@ jobs:
           }
           JS
           node --check sw.js
+          node --test tests/sw-cache.test.cjs
       - name: Verify search engine discovery files
         run: |
           node <<'JS'
