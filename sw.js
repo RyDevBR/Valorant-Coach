@@ -38,7 +38,7 @@ self.addEventListener('fetch', event => {
     request.destination === 'video' ||
     request.destination === 'audio' ||
     request.headers.has('range') ||
-    /\\.(mp4|m4v|mov|webm|ogv|ogg|avi|mkv)(?:$|\\?)/i.test(url.pathname)
+    /\.(mp4|m4v|mov|webm|ogv|ogg|avi|mkv)(?:$|\\?)/i.test(url.pathname)
   ) return;
 
   if (request.mode === 'navigate') {
