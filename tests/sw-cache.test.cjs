@@ -53,7 +53,7 @@ function createHarness({ responseSize = 250 } = {}) {
     });
     if (!responsePromise) return { intercepted: false };
     await responsePromise;
-    await Promise.resolve();
+    await new Promise(resolve => setImmediate(resolve));
     return { intercepted: true };
   }
 
