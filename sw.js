@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'coach-next-app-v20.4';
+const CACHE_NAME = 'coach-next-app-v20.5';
 const CORE_FILES = [
   './',
   './index.html',
@@ -59,8 +59,8 @@ self.addEventListener('fetch', event => {
             ? './como-melhorar-mira-valorant.html'
             : './index.html';
         return await cache.match(request, { ignoreSearch: true })
-          || await cache.match(fallback)
-          || await cache.match('./index.html');
+          || await cache.match(new URL(fallback, self.registration.scope).href)
+          || await cache.match(new URL('./index.html', self.registration.scope).href);
       }
     })());
     return;
