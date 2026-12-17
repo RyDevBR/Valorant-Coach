@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'Coach_NEXT.html.html'
+      - 'responsive.css'
       - 'index.html'
       - 'tactical-masks.json'
       - 'sitemap.xml'
@@ -79,6 +80,21 @@ jobs:
               await nav('Início');
               if(errors.length)throw Error(errors.join('\n'));
               console.log('Smoke tests: training, reset, duel, classic arena, tactics, crosshair, economy, navigation passed');
+              await page.setViewportSize({width:390,height:844});
+              await page.goto('http://localhost:8080/Coach_NEXT.html.html');
+              const mobileToggle=page.locator('#mobileNavToggle'),mobileNav=page.locator('#nav');
+              if(!await mobileToggle.isVisible())throw Error('Mobile navigation toggle is not visible');
+              if(await mobileNav.isVisible())throw Error('Mobile navigation should start collapsed');
+              await mobileToggle.click();
+              if(!await mobileNav.isVisible())throw Error('Mobile navigation did not open');
+              await mobileNav.getByRole('button',{name:'Treinar',exact:true}).click();
+              if(await mobileNav.isVisible())throw Error('Mobile navigation did not close after selection');
+              if((await page.locator('#mobileNavCurrent').innerText()).trim()!=='Treinar')throw Error('Mobile navigation label did not update');
+              await page.setViewportSize({width:1365,height:768});
+              await page.reload();
+              if(await page.locator('#mobileNavToggle').isVisible())throw Error('Mobile toggle should be hidden on desktop');
+              if(!await page.locator('#nav').isVisible())throw Error('Desktop navigation should remain visible');
+              console.log('Responsive smoke tests: mobile collapsed menu, open/select/close, current label and desktop sidebar passed');
             }finally{await browser.close()}
           })().catch(e=>{console.error(e);process.exit(1)});
           JS
