@@ -102,3 +102,20 @@ body>main button{min-height:44px}
   body>main #feedback{font-size:16px;max-width:100%}
   body>main #shareCoach,body>main #copy{width:100%;min-height:48px}
 }
+
+
+/* App install affordance */
+#installCoachApp{
+  color:#fff!important;
+  background:#182532!important;
+  border:1px solid #ff6573!important;
+  border-radius:9px!important;
+  padding:10px 15px!important;
+  min-height:42px!important;
+  font:inherit!important;
+  font-weight:750!important;
+  cursor:pointer;
+}
+#installCoachApp:hover{background:#2b2933!important}
+#installCoachApp[hidden]{display:none!important}
+body>main .hero>button.trailer-link{color:#fff;font:inherit;font-weight:750;cursor:pointer}
