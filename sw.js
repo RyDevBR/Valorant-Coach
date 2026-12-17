@@ -33,8 +33,13 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  // Keep the promotional video out of the initial/offline cache to avoid heavy downloads.
-  if (url.pathname.endsWith('/trailer.mp4')) return;
+  // Never cache video/audio or partial media responses: keep the app shell lightweight.
+  if (
+    request.destination === 'video' ||
+    request.destination === 'audio' ||
+    request.headers.has('range') ||
+    /\\.(mp4|m4v|mov|webm|ogv|ogg|avi|mkv)(?:$|\\?)/i.test(url.pathname)
+  ) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(
@@ -56,7 +61,8 @@ self.addEventListener('fetch', event => {
     caches.match(request).then(cached => {
       if (cached) return cached;
       return fetch(request).then(response => {
-        if (response.ok && response.type === 'basic') {
+        const size = Number(response.headers.get('content-length') || 0);
+        if (response.status === 200 && response.type === 'basic' && !response.headers.has('content-range') && size > 0 && size <= 1_500_000) {
           const copy = response.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
         }
