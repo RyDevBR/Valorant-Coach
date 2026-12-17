@@ -12,15 +12,15 @@ button,a{touch-action:manipulation}
 
 @media (min-width:1000px){
   html,body{min-height:100%}
-  header,main{
+.coach-app header,.coach-app main{
     width:min(1600px,calc(100vw - 310px));
     max-width:1600px;
     margin-left:max(245px,calc(225px + (100vw - 225px - 1600px)/2));
     margin-right:auto;
   }
-  header,main{padding-left:clamp(24px,2vw,38px);padding-right:clamp(24px,2vw,38px)}
-  nav{scrollbar-width:thin;scrollbar-color:#405369 #101923}
-  nav button{min-height:42px}
+  .coach-app header,.coach-app main{padding-left:clamp(24px,2vw,38px);padding-right:clamp(24px,2vw,38px)}
+  .coach-app nav{scrollbar-width:thin;scrollbar-color:#405369 #101923}
+  .coach-app nav button{min-height:42px}
 }
 
 @media (max-width:999px){
