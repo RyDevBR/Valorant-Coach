@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'coach-next-app-v20.3';
+const CACHE_NAME = 'coach-next-app-v20.4';
 const CORE_FILES = [
   './',
   './index.html',
