@@ -49,7 +49,7 @@ jobs:
           const sw=fs.readFileSync('sw.js','utf8');
           for(const asset of ['Coach_NEXT.html.html','index.html','responsive.css','Coach_logo.svg']) if(!sw.includes(asset)) throw Error('PWA shell missing '+asset);
           if(!sw.includes("request.destination === 'video'") || !sw.includes("request.headers.has('range')") || !sw.includes("size <= 1_500_000")) throw Error('PWA cache must skip media and large files');
-          if(!sw.includes(String.raw`/\\.(mp4|m4v|mov|webm|ogv|ogg|avi|mkv)$/i`)) throw Error('PWA cache must recognize video file extensions');
+          if(!sw.includes('/'+String.fromCharCode(92)+'.(mp4|m4v|mov|webm|ogv|ogg|avi|mkv)$/i')) throw Error('PWA cache must recognize video file extensions');
           if(!robots.includes('Allow: /')) throw Error('robots.txt must allow crawling');
           if(!robots.includes('https://rydevbr.github.io/Valorant-Coach/sitemap.xml')) throw Error('robots.txt must reference sitemap');
           for(const path of ['https://rydevbr.github.io/Valorant-Coach/','https://rydevbr.github.io/Valorant-Coach/como-melhorar-mira-valorant.html','https://rydevbr.github.io/Valorant-Coach/Coach_NEXT.html.html']){
