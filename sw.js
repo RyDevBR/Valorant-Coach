@@ -42,18 +42,27 @@ self.addEventListener('fetch', event => {
   ) return;
 
   if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request).then(response => {
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request);
         if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put(request, response.clone());
         }
         return response;
-      }).catch(async () => {
-        const cached = await caches.match(request);
-        return cached || caches.match('./index.html');
-      })
-    );
+      } catch {
+        const cache = await caches.open(CACHE_NAME);
+        const pagePath = new URL(request.url).pathname;
+        const fallback = pagePath.endsWith('/Coach_NEXT.html.html')
+          ? './Coach_NEXT.html.html'
+          : pagePath.endsWith('/como-melhorar-mira-valorant.html')
+            ? './como-melhorar-mira-valorant.html'
+            : './index.html';
+        return await cache.match(request, { ignoreSearch: true })
+          || await cache.match(fallback)
+          || await cache.match('./index.html');
+      }
+    })());
     return;
   }
 
