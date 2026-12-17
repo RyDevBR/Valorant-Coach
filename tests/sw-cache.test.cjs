@@ -91,3 +91,42 @@ test('external origins are never intercepted by the app service worker', async (
   assert.deepEqual(await h.dispatch({ url: 'https://example.com/video.mp4', destination: 'video' }), { intercepted: false });
   assert.deepEqual(h.cached, []);
 });
+
+
+test('offline navigation falls back to the requested Coach page, not only the homepage', async () => {
+  const listeners = {};
+  const cachedAppPage = { name: 'Coach NEXT app shell' };
+  const cache = {
+    match: async request => {
+      const href = typeof request === 'string' ? request : request.url;
+      return href === 'https://coach.test/Coach_NEXT.html.html' ? cachedAppPage : undefined;
+    },
+    put: async () => {}
+  };
+  const sandbox = {
+    URL,
+    self: {
+      location: { origin: 'https://coach.test' },
+      registration: { scope: 'https://coach.test/' },
+      addEventListener: (name, handler) => { listeners[name] = handler; }
+    },
+    caches: { open: async () => cache },
+    fetch: async () => { throw new TypeError('offline'); },
+    Promise
+  };
+  vm.runInNewContext(fs.readFileSync('sw.js', 'utf8'), sandbox, { filename: 'sw.js' });
+
+  let responsePromise;
+  listeners.fetch({
+    request: {
+      url: 'https://coach.test/Coach_NEXT.html.html',
+      method: 'GET',
+      destination: 'document',
+      mode: 'navigate',
+      headers: { has: () => false }
+    },
+    respondWith: promise => { responsePromise = Promise.resolve(promise); }
+  });
+
+  assert.equal(await responsePromise, cachedAppPage);
+});
